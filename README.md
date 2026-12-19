@@ -34,6 +34,18 @@ The evaluator computes COCO AP50, AP50:95, class and size AP, miss rate, and 15-
 
 The original late fusion rules are provided by `multifailbench.evaluation.late_fusion.merge`. Give the function two prediction dictionaries with NumPy arrays, weights `[1, 1]` for ordinary WBF or the pair's recorded `valid` flags for flag-aware WBF, the original width and height, and `method="wbf"`. Use `[1, 1]` and `method="nms"` for the late NMS baseline.
 
+For a full split, use `scripts.run_detector` with directories of original images and normalized YOLO annotations. Pair and label filenames use the exact manifest IDs. The adapter receives two OpenCV BGR arrays and the two availability flags. It returns `boxes`, `labels`, and `scores` in the format above, in the original RGB coordinate frame. Load weights once in the adapter module. Set `PYTHONPATH` to include the directory containing the adapter.
+
+```sh
+python -m scripts.run_detector --support splits/m3fd.json --split test \
+  --rgb /path/to/visible --thermal /path/to/infrared --labels /path/to/labels \
+  --adapter my_detector:predict --model my-detector \
+  --profile M12 --severity 2 --realization 0 --out local/test-M12-2-r0.jsonl.gz
+python -m multifailbench score local/test-M12-2-r0.jsonl.gz --model my-detector --classes 6
+```
+
+The adapter command produces a single-model prediction stream. The archived crossed analysis uses the full set of model/seed prediction streams, corresponding run receipts, and resampling plan.
+
 ## Reaggregate recorded campaigns
 
 ```sh
