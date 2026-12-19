@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite this software when using the MultiFail-Bench protocol."
+title: "MultiFail-Bench: Diagnosing Compound Sensor Failures in RGB–Thermal Road-Scene Perception"
+version: 1.2.1
+type: software
+authors:
+  - family-names: Bozkaya
+    given-names: Fırat
+    orcid: https://orcid.org/0000-0002-4310-9490
+  - family-names: Acarman
+    given-names: Tankut
+    orcid: https://orcid.org/0000-0003-4169-1189
+repository-code: https://github.com/firatbozkaya/multifail-bench-protocol
+license: MIT

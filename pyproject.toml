@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multifailbench"
+version = "1.2.1"
+description = "Matched RGB–thermal object detection benchmark"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = ["numpy==2.4.6", "opencv-python-headless==5.0.0.93", "scipy==1.17.1", "pyyaml>=6", "pycocotools==2.0.11", "ensemble-boxes==1.0.10", "pandas>=2.2", "matplotlib>=3.8"]
+
+[tool.setuptools.packages.find]
+include = ["multifailbench*"]
+
+[tool.setuptools.data-files]
+"share/multifailbench/configs" = ["configs/corruption_spec_v1.yaml"]

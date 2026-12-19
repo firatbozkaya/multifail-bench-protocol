@@ -1,0 +1,52 @@
+# MultiFail-Bench protocol
+
+MultiFail-Bench evaluates RGB–thermal object detection under 26 single-component and 14 compound degradation profiles. Clean, single-component, and compound evaluations use the same aligned image pairs and annotations. Component draws are shared within a corruption realization. Availability flags indicate that a camera stream was explicitly dropped.
+
+## Install and generate inputs
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e .
+python -m multifailbench conditions
+python -m multifailbench corrupt --dataset M3FD --image-id 00012 \
+  --rgb /path/to/visible/00012.png --thermal /path/to/infrared/00012.png \
+  --profile M12 --severity 2 --realization 0 --out local/00012-M12-s2-r0
+```
+
+The command writes two PNGs and a JSON record of the availability flags, seed, and pixel hashes. The measured thermal input uses OpenCV grayscale conversion replicated into three channels. Start with the original 8-bit pairs, preserve the dataset name and exact string image identifiers, and keep annotations in the original RGB coordinate frame. Clean uses severity zero and realization zero. S01 and S02 use severity one. The other profiles have three settings. Run each corrupted setting with realization indices 0, 1, and 2. See [the operator specification](configs/corruption_spec_v1.yaml) for composition order and settings.
+
+The [splits](splits/) contain ordered image IDs, classes, and appearance or capture-group membership for the study cohorts. M3FD has 2,940 training, 420 validation, and 840 test pairs. KAIST and LLVIP supply 2,252 and 3,463 external test pairs. The manifests contain identifiers and grouping metadata. Obtain images and annotations from the providers of [M3FD](https://github.com/JinyuanLiu-CV/TarDAL), [KAIST](https://soonminhwang.github.io/rgbt-ped-detection/), and [LLVIP](https://bupt-ai-cz.github.io/LLVIP/). Keep the original data and model terms when downloading or using third-party assets. The evaluated M3FD archive contains 4,200 pairs. Check that the supplied archive covers all IDs in the manifest before comparing numbers.
+
+## Score a detector
+
+Run a detector on each pair, then save one JSON line per image with the same `image_id` used during corruption. Boxes use `[x_min, y_min, x_max, y_max]` in original RGB pixels. Labels are zero-based in the manifest order. Predictions include one score in `[0, 1]` per box. When a detector returns no boxes, use empty arrays.
+
+```json
+{"image_id":"example","gt":{"boxes":[[10,12,30,40]],"labels":[0]},"predictions":{"example-detector":{"boxes":[[10,12,30,40]],"labels":[0],"scores":[0.92]}}}
+```
+
+```sh
+python -m multifailbench score local/predictions.jsonl --model example-detector --classes 1
+```
+
+The evaluator computes COCO AP50, AP50:95, class and size AP, miss rate, and 15-bin detection ECE. It uses up to 100 detections per class and image. The paper's strict evaluation retains zero-area proposals as false positives. Compare clean, component and compound shards on the same ordered support. For suite-wide AP, average scores over the fitted runs and corruption realizations, average the severities within each profile, then weight profiles equally. The code in `multifailbench/campaign/uncertainty.py` implements the profile weights, validation selection and paired resampling.
+
+The original late fusion rules are provided by `multifailbench.evaluation.late_fusion.merge`. Give the function two prediction dictionaries with NumPy arrays, weights `[1, 1]` for ordinary WBF or the pair's recorded `valid` flags for flag-aware WBF, the original width and height, and `method="wbf"`. Use `[1, 1]` and `method="nms"` for the late NMS baseline.
+
+## Reaggregate recorded campaigns
+
+```sh
+python -m scripts.freeze_resampling_v2 --support splits/m3fd.json --out local/m3fd-draws
+python -m scripts.reproduce_campaign_v2 /path/to/recorded/campaign --out local/reaggregated
+python -m scripts.analyze_its_calibration /path/to/recorded/campaign local/calibration.csv
+python -m scripts.analyze_its_class_misses /path/to/recorded/campaign local/class-miss
+```
+
+The reaggregation command uses an existing campaign tree with `statistics/{main,kaist,llvip}` and the corresponding resampling plans. The calibration and class-miss commands use that tree's `inference/main/full/` prediction shards and corresponding metric records. The package checks file hashes and ordered support before combining results. The source figures and tables can be generated with `scripts/render_campaign_v2.py`, `scripts/render_review_diagnostics.py`, `scripts/render_unified_analysis.py`, and `scripts/render_operator_appendix.py`; use `--help` for inputs and run the renderers as modules with `PYTHONPATH=.:scripts`.
+
+To repeat the detector runs, obtain compatible checkpoints or fit them with the paper's training recipes. The evaluated systems use the [Ultralytics](https://github.com/ultralytics/ultralytics), [GM-DETR](https://github.com/yiming-shaw/GM-DETR), [ICAFusion](https://github.com/chanchanchan97/ICAFusion), and [DeformCAT](https://github.com/jiongger/DeformCAT) implementations. Archived predictions, trained checkpoints, manuscript files, and dataset pixels are outside this source distribution. Independently trained checkpoints can produce different numerical results.
+
+## License
+
+The benchmark source is released under the [MIT License](LICENSE). Third-party data and models have their own terms.

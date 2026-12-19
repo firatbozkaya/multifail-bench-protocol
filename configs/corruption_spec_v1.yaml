@@ -1,0 +1,320 @@
+# MultiFail-Bench v1.0 — Frozen Corruption Taxonomy & Parameter Specification
+# Target Journal: Neurocomputing (Elsevier)
+# Total Profiles: 40 (26 Single-Modal / Sensor-Level + 14 Compound Cross-Modal)
+# Total Evaluation Conditions: 117 (1 Clean + 2 Binary Dropouts [S01, S02] + 38 Profiles x 3 Severities)
+
+version: "1.1.0"
+benchmark_name: "MultiFail-Bench"
+deterministic_seed_formula: "zlib.crc32(f'{image_id}_{code}_{severity}'.encode('utf-8')) & 0xFFFFFFFF"
+# v1.1: compound draws match single components; persistent artifacts use virtual sensor identity and geometry.
+coordinate_reference_frame: "RGB_CANONICAL" # Labels remain in canonical frame; sensor-level transforms warp the target modality input.
+
+severity_levels:
+  1: "Light (Noticeable artifact or slight misalignment, sensor still reliable)"
+  2: "Moderate (Significant degradation, partial information loss)"
+  3: "Severe (Critical failure, severe noise/occlusion or structural misalignment)"
+
+groups:
+  A_RGB:
+    description: "Group A — RGB Camera Corruptions (10 Profiles)"
+    profiles:
+      R01:
+        name: "Underexposure"
+        modality: "rgb"
+        operator: "rgb_underexposure"
+        physical_meaning: "Low-light / shutter speed mismatch / aperture drop"
+        severities:
+          1: {gamma: 1.6, alpha: 0.65}
+          2: {gamma: 2.2, alpha: 0.40}
+          3: {gamma: 3.0, alpha: 0.20}
+      R02:
+        name: "Overexposure"
+        modality: "rgb"
+        operator: "rgb_overexposure"
+        physical_meaning: "Direct glare / auto-exposure saturation"
+        severities:
+          1: {gamma: 0.65, gain: 1.35, clip_thresh: 245}
+          2: {gamma: 0.45, gain: 1.75, clip_thresh: 230}
+          3: {gamma: 0.30, gain: 2.30, clip_thresh: 210}
+      R03:
+        name: "Gaussian Noise"
+        modality: "rgb"
+        operator: "rgb_gaussian_noise"
+        physical_meaning: "Electronic readout and amplifier thermal noise"
+        severities:
+          1: {sigma: 10.0}
+          2: {sigma: 25.0}
+          3: {sigma: 50.0}
+      R04:
+        name: "Shot Noise"
+        modality: "rgb"
+        operator: "rgb_shot_noise"
+        physical_meaning: "Discrete photon arrival (Poisson) statistics in low photon flux"
+        severities:
+          1: {scale: 60.0}
+          2: {scale: 20.0}
+          3: {scale: 6.0}
+      R05:
+        name: "Impulse Noise"
+        modality: "rgb"
+        operator: "rgb_impulse_noise"
+        physical_meaning: "ADC bit errors and transmission salt-and-pepper artifacts"
+        severities:
+          1: {prob: 0.02}
+          2: {prob: 0.06}
+          3: {prob: 0.14}
+      R06:
+        name: "Defocus Blur"
+        modality: "rgb"
+        operator: "rgb_defocus_blur"
+        physical_meaning: "Optical out-of-focus disk point spread function (PSF)"
+        severities:
+          1: {radius: 3}
+          2: {radius: 6}
+          3: {radius: 11}
+      R07:
+        name: "Motion Blur"
+        modality: "rgb"
+        operator: "rgb_motion_blur"
+        physical_meaning: "Ego-vehicle vibration or rapid target motion during exposure"
+        severities:
+          1: {kernel_size: 5, angle_deg: 15}
+          2: {kernel_size: 11, angle_deg: 30}
+          3: {kernel_size: 21, angle_deg: 45}
+      R08:
+        name: "Atmospheric Fog"
+        modality: "rgb"
+        operator: "rgb_fog"
+        physical_meaning: "Mie scattering veiling luminance and contrast attenuation"
+        severities:
+          1: {fog_density: 0.35, atmospheric_light: 215}
+          2: {fog_density: 0.60, atmospheric_light: 225}
+          3: {fog_density: 0.82, atmospheric_light: 235}
+      R09:
+        name: "Rain Streaks"
+        modality: "rgb"
+        operator: "rgb_rain"
+        physical_meaning: "Falling raindrop streaks and wet lens contrast drop"
+        severities:
+          1: {num_streaks: 250, length: 12, alpha: 0.35, darken: 0.90}
+          2: {num_streaks: 600, length: 20, alpha: 0.55, darken: 0.80}
+          3: {num_streaks: 1200, length: 30, alpha: 0.75, darken: 0.68}
+      R10:
+        name: "JPEG Compression"
+        modality: "rgb"
+        operator: "rgb_jpeg_compression"
+        physical_meaning: "Bandwidth-throttled onboard video stream block artifacts"
+        severities:
+          1: {quality: 45}
+          2: {quality: 20}
+          3: {quality: 7}
+
+  B_THERMAL:
+    description: "Group B — Thermal (LWIR) Sensor Corruptions (8 Profiles, Sensor-Artifact Approximations)"
+    profiles:
+      T01:
+        name: "Thermal Contrast Compression"
+        modality: "thermal"
+        operator: "thermal_contrast_compression"
+        physical_meaning: "AGC range compression / thermal washout after ambient equilibrium"
+        severities:
+          1: {alpha: 0.60, center: 128.0}
+          2: {alpha: 0.35, center: 128.0}
+          3: {alpha: 0.15, center: 128.0}
+      T02:
+        name: "Thermal Gaussian Noise"
+        modality: "thermal"
+        operator: "thermal_gaussian_noise"
+        physical_meaning: "Microbolometer NETD (Noise Equivalent Temperature Difference) elevation"
+        severities:
+          1: {sigma: 8.0}
+          2: {sigma: 20.0}
+          3: {sigma: 40.0}
+      T03:
+        name: "Fixed-Pattern Noise (FPN)"
+        modality: "thermal"
+        operator: "thermal_fpn"
+        physical_meaning: "Uncorrected focal plane array (FPA) pixel-wise gain & offset non-uniformity (NUC drift)"
+        severities:
+          1: {gain_std: 0.05, offset_std: 6.0}
+          2: {gain_std: 0.12, offset_std: 15.0}
+          3: {gain_std: 0.22, offset_std: 28.0}
+      T04:
+        name: "Column/Row Striping & Banding"
+        modality: "thermal"
+        operator: "thermal_striping"
+        physical_meaning: "Readout integrated circuit (ROIC) column amplifier bias drift"
+        severities:
+          1: {col_std: 7.0, row_std: 3.0, periodic_amp: 4.0}
+          2: {col_std: 16.0, row_std: 7.0, periodic_amp: 10.0}
+          3: {col_std: 32.0, row_std: 14.0, periodic_amp: 20.0}
+      T05:
+        name: "Dead Pixels (Clustered & Isolated)"
+        modality: "thermal"
+        operator: "thermal_dead_pixels"
+        physical_meaning: "Unresponsive microbolometer elements stuck at zero/cold floor"
+        severities:
+          1: {isolated_prob: 0.005, num_clusters: 5, cluster_size: 3}
+          2: {isolated_prob: 0.020, num_clusters: 15, cluster_size: 5}
+          3: {isolated_prob: 0.050, num_clusters: 35, cluster_size: 7}
+      T06:
+        name: "Hot Pixels (Thermal Latch-up)"
+        modality: "thermal"
+        operator: "thermal_hot_pixels"
+        physical_meaning: "Shorted/saturated bolometer pixels stuck at maximum radiant output"
+        severities:
+          1: {isolated_prob: 0.005, num_clusters: 5, cluster_size: 3}
+          2: {isolated_prob: 0.020, num_clusters: 15, cluster_size: 5}
+          3: {isolated_prob: 0.050, num_clusters: 35, cluster_size: 7}
+      T07:
+        name: "Thermal Dynamic Range Clipping"
+        modality: "thermal"
+        operator: "thermal_clipping"
+        physical_meaning: "Saturation from hot exhausts/fires or cold sky floor clipping"
+        severities:
+          1: {low_pct: 5.0, high_pct: 95.0}
+          2: {low_pct: 15.0, high_pct: 85.0}
+          3: {low_pct: 28.0, high_pct: 72.0}
+      T08:
+        name: "Thermal Optical/Motion Blur"
+        modality: "thermal"
+        operator: "thermal_blur"
+        physical_meaning: "Germanium lens condensation/defocus and slow microbolometer thermal time constant"
+        severities:
+          1: {sigma: 1.5, kernel_size: 5}
+          2: {sigma: 3.2, kernel_size: 11}
+          3: {sigma: 6.0, kernel_size: 21}
+
+  C_SENSOR:
+    description: "Group C — Sensor Dropout & Cross-Modal Spatial Misalignment (8 Profiles)"
+    profiles:
+      S01:
+        name: "Complete RGB Dropout"
+        modality: "rgb"
+        operator: "sensor_complete_rgb_dropout"
+        binary_only: true
+        physical_meaning: "Total RGB camera hardware disconnection / packet drop (with sensor_valid_mask=0)"
+        severities:
+          1: {fill_value: 0, rgb_valid_flag: 0}
+      S02:
+        name: "Complete Thermal Dropout"
+        modality: "thermal"
+        operator: "sensor_complete_thermal_dropout"
+        binary_only: true
+        physical_meaning: "Total Thermal camera hardware disconnection / NUC shutter closed (with sensor_valid_mask=0)"
+        severities:
+          1: {fill_value: 0, thermal_valid_flag: 0}
+      S03:
+        name: "Partial RGB Failure (Block Occlusion/Packet Loss)"
+        modality: "rgb"
+        operator: "sensor_partial_rgb_dropout"
+        physical_meaning: "Mud/dirt splatter on visible lens or partial CSI row buffer drop"
+        severities:
+          1: {area_ratio: 0.10, num_blocks: 2}
+          2: {area_ratio: 0.25, num_blocks: 4}
+          3: {area_ratio: 0.45, num_blocks: 6}
+      S04:
+        name: "Partial Thermal Failure (Block Occlusion/Shutter Stuck)"
+        modality: "thermal"
+        operator: "sensor_partial_thermal_dropout"
+        physical_meaning: "Partial FPA readout block failure or germanium lens obstruction"
+        severities:
+          1: {area_ratio: 0.10, num_blocks: 2}
+          2: {area_ratio: 0.25, num_blocks: 4}
+          3: {area_ratio: 0.45, num_blocks: 6}
+      S05:
+        name: "Cross-Modal Spatial Translation"
+        modality: "thermal"
+        operator: "sensor_spatial_translation"
+        physical_meaning: "Mechanical shock shifting extrinsic translation calibration between RGB and Thermal"
+        severities:
+          1: {shift_pct_x: 0.010, shift_pct_y: 0.008}
+          2: {shift_pct_x: 0.025, shift_pct_y: 0.020}
+          3: {shift_pct_x: 0.050, shift_pct_y: 0.040}
+      S06:
+        name: "Cross-Modal Spatial Rotation"
+        modality: "thermal"
+        operator: "sensor_spatial_rotation"
+        physical_meaning: "Roll/tilt bracket loosening between visible and thermal cameras"
+        severities:
+          1: {angle_deg: 1.5}
+          2: {angle_deg: 3.5}
+          3: {angle_deg: 7.0}
+      S07:
+        name: "Cross-Modal Scale Mismatch"
+        modality: "thermal"
+        operator: "sensor_scale_mismatch"
+        physical_meaning: "Intrinsic focal length drift or uncalibrated zoom discrepancy"
+        severities:
+          1: {scale_factor: 0.96}
+          2: {scale_factor: 0.90}
+          3: {scale_factor: 0.80}
+      S08:
+        name: "Field-of-View (FoV) Truncation Mismatch"
+        modality: "thermal"
+        operator: "sensor_fov_mismatch"
+        physical_meaning: "Boundary crop where peripheral objects exist only in canonical RGB frame"
+        severities:
+          1: {margin_pct: 0.06}
+          2: {margin_pct: 0.14}
+          3: {margin_pct: 0.24}
+
+  D_COMPOUND:
+    description: "Group D — Compound Multi-Sensor Failures (14 Profiles)"
+    profiles:
+      M01:
+        name: "RGB Underexposure + Thermal Gaussian Noise"
+        components: ["R01", "T02"]
+        physical_meaning: "Nighttime low-light coupled with elevated bolometer thermal noise"
+      M02:
+        name: "RGB Underexposure + Thermal Contrast Compression"
+        components: ["R01", "T01"]
+        physical_meaning: "Low visibility in both spectra (cold night after prolonged rain)"
+      M03:
+        name: "RGB Overexposure + Thermal Clipping"
+        components: ["R02", "T07"]
+        physical_meaning: "Dual-modality dynamic range saturation (headlights / fire scene)"
+      M04:
+        name: "RGB Gaussian Noise + Thermal Striping/Banding"
+        components: ["R03", "T04"]
+        physical_meaning: "Simultaneous unstructured visible noise and structured ROIC column banding"
+      M05:
+        name: "RGB Shot Noise + Thermal Dead Pixels"
+        components: ["R04", "T05"]
+        physical_meaning: "Photon-starved visible sensor + degraded FPA dead pixel clusters"
+      M06:
+        name: "RGB Impulse Noise + Thermal Hot Pixels"
+        components: ["R05", "T06"]
+        physical_meaning: "Dual high-frequency salt/pepper and thermal latch-up false positives"
+      M07:
+        name: "RGB Defocus Blur + Thermal Blur"
+        components: ["R06", "T08"]
+        physical_meaning: "Complete high-frequency edge loss across both modalities"
+      M08:
+        name: "RGB Motion Blur + Thermal Striping/Banding"
+        components: ["R07", "T04"]
+        physical_meaning: "Fast ego-motion blur combined with thermal readout striping"
+      M09:
+        name: "RGB Fog + Thermal Contrast Compression"
+        components: ["R08", "T01"]
+        physical_meaning: "Heavy wet fog attenuating visible light and reducing thermal scene contrast"
+      M10:
+        name: "RGB Rain + Thermal Gaussian Noise"
+        components: ["R09", "T02"]
+        physical_meaning: "Adverse rainy weather with high infrared detector noise"
+      M11:
+        name: "RGB JPEG Compression + Thermal Dead Pixels"
+        components: ["R10", "T05"]
+        physical_meaning: "Compressed visible stream artifacts + permanent FPA hardware defects"
+      M12:
+        name: "Complete RGB Dropout + Thermal Striping/Banding"
+        components: ["S01", "T04"]
+        physical_meaning: "Total loss of RGB camera while surviving thermal camera suffers ROIC banding"
+      M13:
+        name: "Complete Thermal Dropout + RGB Motion Blur"
+        components: ["S02", "R07"]
+        physical_meaning: "Total loss of thermal camera while surviving RGB camera suffers motion blur"
+      M14:
+        name: "Cross-Modal Spatial Translation + Thermal Contrast Compression"
+        components: ["S05", "T01"]
+        physical_meaning: "Extrinsic calibration shift coupled with degraded thermal contrast"
