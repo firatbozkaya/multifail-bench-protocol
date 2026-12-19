@@ -92,7 +92,7 @@ def main():
                                **averages, predictions_sha256=';'.join(hashes)))
         print(f'{code}: verified {len(hashes)*len(MODELS)*3} archived ECE values', flush=True)
     with args.output.open('w') as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(result[0]))
+        writer = csv.DictWriter(stream, fieldnames=list(result[0]), lineterminator='\n')
         writer.writeheader()
         writer.writerows(result)
 
