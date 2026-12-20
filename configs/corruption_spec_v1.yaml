@@ -1,12 +1,15 @@
 # MultiFail-Bench v1.0 — Frozen Corruption Taxonomy & Parameter Specification
-# Target Journal: Neurocomputing (Elsevier)
 # Total Profiles: 40 (26 Single-Modal / Sensor-Level + 14 Compound Cross-Modal)
 # Total Evaluation Conditions: 117 (1 Clean + 2 Binary Dropouts [S01, S02] + 38 Profiles x 3 Severities)
 
 version: "1.1.0"
 benchmark_name: "MultiFail-Bench"
-deterministic_seed_formula: "zlib.crc32(f'{image_id}_{code}_{severity}'.encode('utf-8')) & 0xFFFFFFFF"
-# v1.1: compound draws match single components; persistent artifacts use virtual sensor identity and geometry.
+deterministic_seed_formula: "zlib.crc32(f'{identity}_{component}_{severity}'.encode('utf-8')) & 0xFFFFFFFF"
+# identity is image_id for appearance operators. For persistent thermal artifacts (T03-T06) identity is
+# "{sensor_id}:{thermal.shape}", so the artifact pattern stays fixed across frames of the same virtual sensor
+# and image geometry. For nonzero corruption realizations identity is prefixed with "replicate:{realization}:".
+# Compound profiles seed each component with the same rule at the compound severity, so component draws match
+# the corresponding single-component tests.
 coordinate_reference_frame: "RGB_CANONICAL" # Labels remain in canonical frame; sensor-level transforms warp the target modality input.
 
 severity_levels:

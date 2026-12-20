@@ -1,0 +1,3 @@
+category,normalized_height_cutoff,validation_targets,test_targets,large_test_targets
+People,0.18489583333333334,1569,1498,175
+Motorcycle,0.05859375,211,341,71

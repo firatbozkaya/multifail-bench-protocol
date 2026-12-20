@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please cite this software when using the MultiFail-Bench protocol."
-title: "MultiFail-Bench: Diagnosing Compound Sensor Failures in RGB–Thermal Road-Scene Perception"
-version: 1.2.1
+title: "MultiFail-Bench: Safety-Oriented Evaluation of RGB–Thermal Road-Scene Perception under Compound Sensor Failures"
+version: 1.2.2
 type: software
 authors:
   - family-names: Bozkaya

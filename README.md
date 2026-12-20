@@ -83,6 +83,10 @@ python -m scripts.analyze_its_split_sensitivity /path/to/recorded/campaign local
 
 The command drops test images with a direct appearance-hash match to training at Hamming distance four or less in either modality. It reports full and filtered clean, macro, and compound AP50, and both severity-2 additive AP50 contrasts. It uses Numba when installed and checks the results against archived full-set scores and fresh pycocotools calculations on the retained images. The pycocotools fallback can run without Numba.
 
+## Recorded results
+
+The [results](results/) directory contains the numeric outputs behind the paper: calibration and class-miss summaries, compound miss interactions, confidence-threshold and FPPI diagnostics, VRU strata, KAIST miss rates, radius-four split sensitivity, and batch-one timing records. Each file is the CSV or JSON record written by the analysis scripts from the recorded campaigns. The provenance JSON files list the input hashes and counts for traceability. Prediction shards, checkpoints, and dataset pixels are not part of this distribution.
+
 ## License
 
 The benchmark source is released under the [MIT License](LICENSE). Third-party data and models have their own terms.
