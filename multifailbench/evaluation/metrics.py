@@ -33,7 +33,8 @@ def compute_iou_matrix(boxes1: np.ndarray, boxes2: np.ndarray) -> np.ndarray:
     return np.where(union > 1e-6, inter / union, 0.0).astype(np.float32)
 
 
-def _evaluate_detections(predictions, ground_truths, num_classes, iou_threshold=.50, ap50_only=False, *, include_zero_area_predictions=False):
+def _evaluate_detections(predictions, ground_truths, num_classes, iou_threshold=.50, ap50_only=False, *,
+                         include_zero_area_predictions=False, accumulate=True):
     """Build and evaluate the reference COCO object used by points and resampling."""
     import contextlib
     import io
@@ -86,7 +87,9 @@ def _evaluate_detections(predictions, ground_truths, num_classes, iou_threshold=
             ev.params.areaRng=[ev.params.areaRng[0]]
             ev.params.areaRngLbl=['all']
             ev.params.maxDets=[100]
-        ev.evaluate(); ev.accumulate()
+        ev.evaluate()
+        if accumulate:
+            ev.accumulate()
     return ev
 
 

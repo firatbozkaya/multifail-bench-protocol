@@ -86,9 +86,16 @@ def primary_statistics(test,validation,models,conditions):
 
 
 def max_standardized_ranges(point,replicates,confidence=.95):
+    if np.shape(point)!=(3,):
+        raise ValueError('Exactly three prespecified contrasts required')
+    return simultaneous_bootstrap_ranges(point, replicates, confidence)
+
+
+def simultaneous_bootstrap_ranges(point, replicates, confidence=.95):
+    """Max-standardized ranges for a fixed family of paired contrasts."""
     point=np.asarray(point,float);replicates=np.asarray(replicates,float)
-    if point.shape!=(3,) or replicates.ndim!=2 or replicates.shape[1]!=3 or len(replicates)<2 or not 0<confidence<1:
-        raise ValueError('Exactly three prespecified contrasts and >=2 draws required')
+    if point.ndim!=1 or not point.size or replicates.ndim!=2 or replicates.shape[1]!=len(point) or len(replicates)<2 or not 0<confidence<1:
+        raise ValueError('A fixed nonempty contrast family and at least two draws are required')
     if not np.isfinite(point).all() or not np.isfinite(replicates).all():raise ValueError('Undefined simultaneous range')
     scale=replicates.std(axis=0,ddof=1);zero=scale==0
     if np.any(np.abs(replicates[:,zero]-point[zero])>1e-12):raise ValueError('Zero bootstrap variance away from point estimate')

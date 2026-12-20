@@ -16,7 +16,9 @@ python -m multifailbench corrupt --dataset M3FD --image-id 00012 \
 
 The command writes two PNGs and a JSON record of the availability flags, seed, and pixel hashes. The measured thermal input uses OpenCV grayscale conversion replicated into three channels. Start with the original 8-bit pairs, preserve the dataset name and exact string image identifiers, and keep annotations in the original RGB coordinate frame. Clean uses severity zero and realization zero. S01 and S02 use severity one. The other profiles have three settings. Run each corrupted setting with realization indices 0, 1, and 2. See [the operator specification](configs/corruption_spec_v1.yaml) for composition order and settings.
 
-The [splits](splits/) contain ordered image IDs, classes, and appearance or capture-group membership for the study cohorts. M3FD has 2,940 training, 420 validation, and 840 test pairs. KAIST and LLVIP supply 2,252 and 3,463 external test pairs. The manifests contain identifiers and grouping metadata. Obtain images and annotations from the providers of [M3FD](https://github.com/JinyuanLiu-CV/TarDAL), [KAIST](https://soonminhwang.github.io/rgbt-ped-detection/), and [LLVIP](https://bupt-ai-cz.github.io/LLVIP/). Keep the original data and model terms when downloading or using third-party assets. The evaluated M3FD archive contains 4,200 pairs. Check that the supplied archive covers all IDs in the manifest before comparing numbers.
+The [splits](splits/) contain ordered image IDs, classes, and appearance or capture-group membership for the study cohorts. M3FD has 2,940 training, 420 validation, and 840 test pairs. KAIST and LLVIP supply 2,252 and 3,463 external test pairs. The manifests contain identifiers and grouping metadata. Obtain images and annotations from the providers of [M3FD](https://github.com/JinyuanLiu-CV/TarDAL), [KAIST](https://soonminhwang.github.io/rgbt-ped-detection/), and [LLVIP](https://bupt-ai-cz.github.io/LLVIP/). Keep the original data and model terms when downloading or using third-party assets.
+
+The [M3FD release](https://github.com/JinyuanLiu-CV/TarDAL#details) documents 4,200 registered pairs. The experiments used `M3FD_FULL_v3.tar` (7,252,561,920 bytes), with SHA-256 `fc37bcc1ebce95eece7f4a1c1409fb8447d87a48c7ad5893a5ed14a423e54d78`. This digest identifies the evaluated tar file. Distributions from the dataset provider may use different archive packaging. Check that the supplied data covers all IDs in the split manifest before comparing numbers. The [Hamming-radius audit](splits/m3fd_hamming_sensitivity.csv) reports cross-split candidate pairs at radii two through four on the same partitions.
 
 ## Score a detector
 
@@ -58,6 +60,19 @@ python -m scripts.analyze_its_class_misses /path/to/recorded/campaign local/clas
 The reaggregation command uses an existing campaign tree with `statistics/{main,kaist,llvip}` and the corresponding resampling plans. The calibration and class-miss commands use that tree's `inference/main/full/` prediction shards and corresponding metric records. The package checks file hashes and ordered support before combining results. The source figures and tables can be generated with `scripts/render_campaign_v2.py`, `scripts/render_review_diagnostics.py`, `scripts/render_unified_analysis.py`, and `scripts/render_operator_appendix.py`; use `--help` for inputs and run the renderers as modules with `PYTHONPATH=.:scripts`.
 
 To repeat the detector runs, obtain compatible checkpoints or fit them with the paper's training recipes. The evaluated systems use the [Ultralytics](https://github.com/ultralytics/ultralytics), [GM-DETR](https://github.com/yiming-shaw/GM-DETR), [ICAFusion](https://github.com/chanchanchan97/ICAFusion), and [DeformCAT](https://github.com/jiongger/DeformCAT) implementations. Archived predictions, trained checkpoints, manuscript files, and dataset pixels are outside this source distribution. Independently trained checkpoints can produce different numerical results.
+
+## Recompute the safety diagnostics
+
+Use a recorded campaign with the original prediction and metric receipts. The M3FD analysis uses the validation and test COCO files and shared group, seed, and corruption draws. It returns compound miss interactions, vulnerable-road-user strata, confidence-threshold metrics, FPPI curves, and reliability bins. For KAIST, use the DeformCAT checkout with the Reasonable MR evaluator and improved annotations used for the campaign. The command checks those files and reproduces the clean reference before reporting compound and component results.
+
+```sh
+python -m scripts.analyze_its_operating_points /path/to/recorded/campaign local/safety
+python -m scripts.analyze_its_kaist_misses /path/to/recorded/campaign /path/to/DeformCAT local/safety
+python -m scripts.audit_its_m3fd_split splits/m3fd.json local/safety/m3fd_hamming_sensitivity.csv \
+  --archive /path/to/M3FD_FULL_v3.tar
+```
+
+Use `--hashes /path/to/original_hashes.json` in place of `--archive` when the experiment's original per-image hash manifest is available. The split audit checks the supplied input against the archived identity before counting unique cross-split pairs.
 
 ## License
 
