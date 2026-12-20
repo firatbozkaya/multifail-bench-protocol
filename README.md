@@ -74,6 +74,15 @@ python -m scripts.audit_its_m3fd_split splits/m3fd.json local/safety/m3fd_hammin
 
 Use `--hashes /path/to/original_hashes.json` in place of `--archive` when the experiment's original per-image hash manifest is available. The split audit checks the supplied input against the archived identity before counting unique cross-split pairs.
 
+To reproduce the AP50 sensitivity check, use the saved M3FD campaign predictions and evaluated archive:
+
+```sh
+python -m scripts.analyze_its_split_sensitivity /path/to/recorded/campaign local/safety \
+  --archive /path/to/M3FD_FULL_v3.tar --workers 8
+```
+
+The command drops test images with a direct appearance-hash match to training at Hamming distance four or less in either modality. It reports full and filtered clean, macro, and compound AP50, and both severity-2 additive AP50 contrasts. It uses Numba when installed and checks the results against archived full-set scores and fresh pycocotools calculations on the retained images. The pycocotools fallback can run without Numba.
+
 ## License
 
 The benchmark source is released under the [MIT License](LICENSE). Third-party data and models have their own terms.

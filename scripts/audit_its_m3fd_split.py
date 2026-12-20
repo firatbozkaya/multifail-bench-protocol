@@ -12,7 +12,7 @@ from multifailbench.campaign.tasks import digest
 from scripts.audit_near_duplicates import audit_archive
 
 
-def audit(records, split):
+def cross_split_hits(records, split):
     membership = {image: subset for subset, ids in split['splits'].items() for image in ids}
     expected = sorted(membership)
     modes = sorted({row['modality'] for row in records})
@@ -29,6 +29,11 @@ def audit(records, split):
             distance = (a ^ b).bit_count()
             if distance <= 4 and membership[i] != membership[j]:
                 hits[distance].add(tuple(sorted((i, j))))
+    return membership, hits
+
+
+def audit(records, split):
+    membership, hits = cross_split_hits(records, split)
     report = []
     for radius in (2, 3, 4):
         components = build_components(records, radius=radius)
@@ -47,6 +52,17 @@ def audit(records, split):
     return report
 
 
+def load_hash_records(split, *, hashes=None, archive=None):
+    if hashes is not None:
+        if digest(hashes) != split['hashes_sha256']:
+            raise ValueError('Per-image hash record identity differs from the split manifest')
+        return json.loads(hashes.read_text())
+    report, records = audit_archive(archive, split, 'M3FD')
+    if report['source_archive']['sha256'] != split['archive_sha256'] or report['summary']['issue_count']:
+        raise ValueError('Decoded archive does not match the evaluated M3FD inputs')
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('support', type=Path)
@@ -56,15 +72,7 @@ def main():
     source.add_argument('--archive', type=Path, help='Evaluated M3FD tar file')
     args = parser.parse_args()
     split = json.loads(args.support.read_text())
-    if args.hashes is not None:
-        if digest(args.hashes) != split['hashes_sha256']:
-            raise ValueError('Per-image hash record identity differs from the split manifest')
-        records = json.loads(args.hashes.read_text())
-    else:
-        report, records = audit_archive(args.archive, split, 'M3FD')
-        if report['source_archive']['sha256'] != split['archive_sha256'] or report['summary']['issue_count']:
-            raise ValueError('Decoded archive does not match the evaluated M3FD inputs')
-    rows = audit(records, split)
+    rows = audit(load_hash_records(split, hashes=args.hashes, archive=args.archive), split)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open('w', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')
